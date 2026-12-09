@@ -1,0 +1,86 @@
+import { useEffect, useState } from 'react';
+import { useSearchParams } from 'react-router-dom';
+import { Search } from 'lucide-react';
+import { useStore } from '../context/StoreContext.jsx';
+import ProductCard from '../components/products/ProductCard.jsx';
+
+export default function Shop() {
+  const { products, categories } = useStore();
+  const [searchParams, setSearchParams] = useSearchParams();
+  const [query, setQuery] = useState(searchParams.get('q') || '');
+  const [sort, setSort] = useState('featured');
+  const category = searchParams.get('category') || 'all';
+
+  useEffect(() => {
+    setQuery(searchParams.get('q') || '');
+  }, [searchParams]);
+
+  const filtered = products
+    .filter((p) => {
+      if (category !== 'all' && p.category?.slug !== category) return false;
+      if (query) {
+        const search = query.toLowerCase().trim();
+        const matches = [
+          p.name,
+          p.category?.name,
+          p.brand?.name,
+          p.shortDescription,
+          p.description,
+        ].some((value) => value?.toLowerCase().includes(search));
+        if (!matches) return false;
+      }
+      return true;
+    })
+    .sort((a, b) => {
+      if (sort === 'price-asc') return a.basePrice - b.basePrice;
+      if (sort === 'price-desc') return b.basePrice - a.basePrice;
+      return 0;
+    });
+
+  return (
+    <main className="max-w-7xl mx-auto px-4 sm:px-6 py-8 space-y-6">
+      <div className="flex flex-wrap items-center justify-between gap-4 pb-4 border-b border-slate-200">
+        <h1 className="font-display text-3xl font-bold text-slate-900">Shop Catalog</h1>
+        <div className="flex gap-3">
+          <div className="relative">
+            <Search className="h-4 w-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
+            <input
+              type="text"
+              value={query}
+              onChange={(e) => setQuery(e.target.value)}
+              placeholder="Search products..."
+              className="rounded-lg border border-slate-200 bg-white pl-9 pr-3 py-2 text-sm"
+            />
+          </div>
+          <select value={sort} onChange={(e) => setSort(e.target.value)} className="rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm">
+            <option value="featured">Featured</option>
+            <option value="price-asc">Price: Low to High</option>
+            <option value="price-desc">Price: High to Low</option>
+          </select>
+        </div>
+      </div>
+
+      <div className="flex gap-2 overflow-x-auto">
+        <button
+          onClick={() => setSearchParams({})}
+          className={`px-3 py-1.5 rounded-lg text-xs font-semibold ${category === 'all' ? 'bg-emerald-900 text-white' : 'bg-white border border-slate-200'}`}
+        >
+          All
+        </button>
+        {categories.map((c) => (
+          <button
+            key={c._id}
+            onClick={() => setSearchParams({ category: c.slug })}
+            className={`px-3 py-1.5 rounded-lg text-xs font-semibold ${category === c.slug ? 'bg-emerald-900 text-white' : 'bg-white border border-slate-200'}`}
+          >
+            {c.name}
+          </button>
+        ))}
+      </div>
+
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
+        {filtered.map((p) => <ProductCard key={p._id} product={p} />)}
+      </div>
+    </main>
+  );
+}

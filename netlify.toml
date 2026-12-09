@@ -1,0 +1,8 @@
+[build]
+  base = "backend"
+  command = "npm run check"
+  publish = "netlify-public"
+  functions = "netlify/functions"
+
+[build.environment]
+  NODE_VERSION = "22"

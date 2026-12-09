@@ -1,0 +1,6 @@
+{
+  "name": "Kids Durbar",
+  "description": "Kids Durbar — Curated children's clothing, heirloom wooden toys, and lifestyle accessories store with COD checkout, PDF invoicing, mobile app install, and full admin dashboard.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
