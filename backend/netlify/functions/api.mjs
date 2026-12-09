@@ -8,6 +8,30 @@ const expressHandler = serverless(app, {
   basePath: '/.netlify/functions/api',
 });
 
+export function normalizeNetlifyEvent(event, context) {
+  const sourceIp =
+    context.ip ||
+    event.requestContext?.http?.sourceIp ||
+    event.requestContext?.identity?.sourceIp;
+
+  if (!sourceIp) {
+    throw new Error('Netlify did not provide a client IP for API rate limiting.');
+  }
+
+  const headers = Object.fromEntries(
+    Object.entries(event.headers || {}).filter(([name]) => name.toLowerCase() !== 'x-forwarded-for')
+  );
+  const requestContext = { ...event.requestContext };
+
+  if (event.version === '2.0') {
+    requestContext.http = { ...requestContext.http, sourceIp };
+  } else {
+    requestContext.identity = { ...requestContext.identity, sourceIp };
+  }
+
+  return { ...event, headers, requestContext };
+}
+
 export const handler = async (event, context) => {
   if (!initializationPromise) {
     initializationPromise = connectDB()
@@ -19,5 +43,5 @@ export const handler = async (event, context) => {
   }
 
   await initializationPromise;
-  return expressHandler(event, context);
+  return expressHandler(normalizeNetlifyEvent(event, context), context);
 };
