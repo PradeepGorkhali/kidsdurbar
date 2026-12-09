@@ -9,17 +9,22 @@ const expressHandler = serverless(app, {
 });
 
 export function normalizeNetlifyEvent(event, context) {
+  const incomingHeaders = event.headers || {};
+  const netlifyClientIp = Object.entries(incomingHeaders).find(
+    ([name]) => name.toLowerCase() === 'x-nf-client-connection-ip'
+  )?.[1];
   const sourceIp =
     context.ip ||
     event.requestContext?.http?.sourceIp ||
-    event.requestContext?.identity?.sourceIp;
+    event.requestContext?.identity?.sourceIp ||
+    netlifyClientIp;
 
   if (!sourceIp) {
     throw new Error('Netlify did not provide a client IP for API rate limiting.');
   }
 
   const headers = Object.fromEntries(
-    Object.entries(event.headers || {}).filter(([name]) => name.toLowerCase() !== 'x-forwarded-for')
+    Object.entries(incomingHeaders).filter(([name]) => name.toLowerCase() !== 'x-forwarded-for')
   );
   const requestContext = { ...event.requestContext };
 
