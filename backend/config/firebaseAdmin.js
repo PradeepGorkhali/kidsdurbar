@@ -1,16 +1,23 @@
-import admin from 'firebase-admin';
+import { cert, getApps, initializeApp } from 'firebase-admin/app';
+import { getAuth } from 'firebase-admin/auth';
 
 let firebaseApp = null;
 
 export function initFirebaseAdmin() {
   if (firebaseApp) return firebaseApp;
 
+  const existingApps = getApps();
+  if (existingApps.length > 0) {
+    firebaseApp = existingApps[0];
+    return firebaseApp;
+  }
+
   const projectId = process.env.FIREBASE_PROJECT_ID;
   const clientEmail = process.env.FIREBASE_CLIENT_EMAIL;
   let privateKey = process.env.FIREBASE_PRIVATE_KEY?.trim();
 
   if (!projectId || !clientEmail || !privateKey) {
-    console.warn('Firebase Admin credentials not configured in backend/.env. Token verification requires valid credentials.');
+    console.warn('Firebase Admin credentials are not configured. Token verification requires valid credentials.');
     return null;
   }
 
@@ -37,8 +44,8 @@ export function initFirebaseAdmin() {
     );
   }
 
-  firebaseApp = admin.initializeApp({
-    credential: admin.credential.cert({
+  firebaseApp = initializeApp({
+    credential: cert({
       projectId,
       clientEmail,
       privateKey,
@@ -50,10 +57,6 @@ export function initFirebaseAdmin() {
 }
 
 export function getFirebaseAuth() {
-  if (!admin.apps.length) {
-    initFirebaseAdmin();
-  }
-  return admin.apps.length ? admin.auth() : null;
+  const app = firebaseApp || initFirebaseAdmin();
+  return app ? getAuth(app) : null;
 }
-
-export default admin;
