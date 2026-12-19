@@ -18,12 +18,12 @@ export default function Cart() {
         <div className="space-y-4">
           <div className="rounded-xl border border-slate-200 bg-white divide-y divide-slate-100">
             {cart.map((item) => (
-              <div key={item.variantId} className="p-4 flex items-center justify-between gap-4">
-                <div>
+              <div key={item.variantId} className="flex flex-col gap-3 p-4 sm:flex-row sm:items-center sm:justify-between sm:gap-4">
+                <div className="min-w-0">
                   <p className="font-semibold text-sm">{item.name}</p>
                   <p className="text-xs text-slate-500">{item.size} · {item.color}</p>
                 </div>
-                <div className="flex items-center gap-3">
+                <div className="flex flex-wrap items-center justify-between gap-3 sm:justify-start">
                   <button onClick={() => updateCartQty(item.variantId, item.quantity - 1)} className="px-2 border rounded">-</button>
                   <span className="text-xs font-semibold tabular-nums">{item.quantity}</span>
                   <button onClick={() => updateCartQty(item.variantId, item.quantity + 1)} className="px-2 border rounded">+</button>
@@ -33,9 +33,9 @@ export default function Cart() {
               </div>
             ))}
           </div>
-          <div className="flex items-center justify-between">
+          <div className="flex flex-col items-stretch gap-4 sm:flex-row sm:items-center sm:justify-between">
             <span className="text-lg font-bold tabular-nums">Subtotal: {formatCurrency(subtotal)}</span>
-            <Link to="/checkout" className="rounded-lg bg-emerald-900 px-6 py-3 text-sm font-semibold text-white">
+            <Link to="/checkout" className="rounded-lg bg-emerald-900 px-6 py-3 text-center text-sm font-semibold text-white">
               Checkout (COD)
             </Link>
           </div>

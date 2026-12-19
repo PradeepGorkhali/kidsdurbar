@@ -11,30 +11,39 @@ export default function ProductCard({ product }) {
   const firstVariant = product.variants?.find((variant) => variant.stock > 0);
   const imgUrl = product.images?.[0]?.url || '';
   const reviewCount = Number(product.reviewCount || 0);
+  const compareAtPrice = Number(product.compareAtPrice || 0);
+  const discount = compareAtPrice > product.basePrice
+    ? Math.round((1 - product.basePrice / compareAtPrice) * 100)
+    : 0;
 
   return (
-    <article className="group flex flex-col bg-white rounded-xl border border-slate-200 overflow-hidden hover:-translate-y-0.5 hover:shadow-md transition-all">
-      <div className="relative aspect-[4/3] bg-slate-100 overflow-hidden">
+    <article className="group flex flex-col overflow-hidden rounded-lg border border-slate-200 bg-white transition-all hover:-translate-y-1 hover:border-slate-300 hover:shadow-[0_10px_28px_rgba(44,55,74,.12)]">
+      <div className="relative aspect-[4/5] overflow-hidden bg-[#f7f7f7]">
         <Link to={`/product/${product.slug}`} className="block h-full w-full">
           {imgUrl ? (
-            <img ref={productImageRef} src={imgUrl} alt={product.name} className="h-full w-full object-cover group-hover:scale-[1.03] transition-transform" />
+            <img ref={productImageRef} src={imgUrl} alt={product.name} className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-[1.04]" />
           ) : (
             <div className="h-full w-full flex items-center justify-center text-xs text-slate-400">{product.name}</div>
           )}
         </Link>
+        {discount > 0 && (
+          <span className="absolute left-2 top-2 rounded-sm bg-[#ed7199] px-2 py-1 text-[10px] font-extrabold text-white">
+            {discount}% OFF
+          </span>
+        )}
         <button
           onClick={() => toggleWishlist(product._id)}
           aria-label="Wishlist"
-          className="absolute top-3 right-3 rounded-lg bg-white/90 p-2 text-slate-700 shadow-xs"
+          className="absolute right-2 top-2 rounded-full bg-white/95 p-2 text-slate-500 shadow-sm"
         >
           <Heart className={`h-4 w-4 ${isWishlisted ? 'fill-emerald-900 text-emerald-900' : ''}`} />
         </button>
       </div>
 
-      <div className="p-4 flex-1 flex flex-col justify-between gap-3">
+      <div className="flex flex-1 flex-col justify-between gap-3 p-3 sm:p-4">
         <div className="space-y-1">
-          <div className="flex items-center justify-between text-xs text-slate-500">
-            <span className="truncate">{product.brand?.name || 'Durbar Atelier'} · {product.category?.name || 'Kids'}</span>
+          <div className="flex items-center justify-between text-[10px] text-slate-500 sm:text-xs">
+            <span className="truncate uppercase tracking-wide">{product.brand?.name || 'Kids Durbar'}</span>
             {reviewCount > 0 && (
               <span className="inline-flex items-center gap-1 tabular-nums text-slate-700 font-medium">
                 <Star className="h-3.5 w-3.5 fill-amber-500 text-amber-500" />
@@ -49,7 +58,12 @@ export default function ProductCard({ product }) {
         </div>
 
         <div className="pt-2 border-t border-slate-100 flex items-center justify-between">
-          <span className="text-sm font-bold tabular-nums text-slate-900">{formatCurrency(product.basePrice)}</span>
+          <span className="flex items-baseline gap-1.5 tabular-nums">
+            <span className="text-sm font-extrabold text-slate-900">{formatCurrency(product.basePrice)}</span>
+            {compareAtPrice > product.basePrice && (
+              <span className="text-[11px] text-slate-400 line-through">{formatCurrency(compareAtPrice)}</span>
+            )}
+          </span>
           <button
             onClick={() => firstVariant && addToCart(product, firstVariant, 1, productImageRef.current)}
             disabled={!firstVariant || firstVariant.stock <= 0}

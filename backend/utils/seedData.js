@@ -38,48 +38,151 @@ async function seed() {
   const categories = {};
   for (const category of [
     {
-      name: 'Festive Wear',
-      slug: 'festive-wear',
-      description: 'Comfortable occasionwear in soft natural fabrics.',
+      name: 'Boy Fashion',
+      slug: 'boy-fashion',
+      description: 'Everyday and occasion clothing for boys.',
       ageRange: '1–12 yrs',
       image: { url: demoImage('product_linen_kurta_set_1796704502261.jpg') },
       displayOrder: 1,
+      subcategories: [
+        { name: 'T-Shirts', slug: 't-shirts', displayOrder: 1 },
+        { name: 'Sets & Suits', slug: 'sets-suits', displayOrder: 2 },
+        { name: 'Jeans & Trousers', slug: 'jeans-trousers', displayOrder: 3 },
+        { name: 'Ethnic Wear', slug: 'ethnic-wear', displayOrder: 4 },
+        { name: 'Winter Wear', slug: 'winter-wear', displayOrder: 5 },
+      ],
     },
     {
-      name: 'Everyday Cotton',
-      slug: 'everyday-cotton',
-      description: 'Easy-to-wear pieces for everyday adventures.',
+      name: 'Girl Fashion',
+      slug: 'girl-fashion',
+      description: 'Dresses and everyday looks for girls.',
       ageRange: '1–12 yrs',
-      image: { url: demoImage('product_denim_dungaree_1796704504014.jpg') },
-      displayOrder: 2,
-    },
-    {
-      name: 'Knitwear',
-      slug: 'knitwear',
-      description: 'Soft layers for cooler days and cozy evenings.',
-      ageRange: '1–10 yrs',
       image: { url: demoImage('product_knit_cardigan_dress_1796704501484.jpg') },
-      displayOrder: 3,
+      displayOrder: 2,
+      subcategories: [
+        { name: 'Dresses', slug: 'dresses', displayOrder: 1 },
+        { name: 'Frocks & Lehengas', slug: 'frocks-lehengas', displayOrder: 2 },
+        { name: 'Tops & T-Shirts', slug: 'tops-t-shirts', displayOrder: 3 },
+        { name: 'Skirts & Jeans', slug: 'skirts-jeans', displayOrder: 4 },
+        { name: 'Ethnic Wear', slug: 'ethnic-wear', displayOrder: 5 },
+      ],
     },
     {
-      name: 'Wooden Toys',
-      slug: 'wooden-toys',
-      description: 'Open-ended wooden play for little imaginations.',
+      name: 'Footwear',
+      slug: 'footwear',
+      description: 'Comfortable footwear for every little step.',
+      ageRange: '0–12 yrs',
+      image: { url: demoImage('product_explorer_backpack_1796704500901.jpg') },
+      displayOrder: 3,
+      subcategories: [
+        { name: 'Casual Shoes', slug: 'casual-shoes', displayOrder: 1 },
+        { name: 'School Shoes', slug: 'school-shoes', displayOrder: 2 },
+        { name: 'Sneakers', slug: 'sneakers', displayOrder: 3 },
+        { name: 'Sandals', slug: 'sandals', displayOrder: 4 },
+        { name: 'Boots', slug: 'boots', displayOrder: 5 },
+      ],
+    },
+    {
+      name: 'Toys',
+      slug: 'toys',
+      description: 'Learning, outdoor, and imaginative toys.',
       ageRange: '2–8 yrs',
       image: { url: demoImage('product_wooden_castle_toys_1796704501430.jpg') },
       displayOrder: 4,
+      subcategories: [
+        { name: 'Learning & Educational', slug: 'learning-educational', displayOrder: 1 },
+        { name: 'Soft Toys', slug: 'soft-toys', displayOrder: 2 },
+        { name: 'Ride-ons & Scooters', slug: 'ride-ons-scooters', displayOrder: 3 },
+        { name: 'Action Figures', slug: 'action-figures', displayOrder: 4 },
+        { name: 'Board Games', slug: 'board-games', displayOrder: 5 },
+      ],
     },
     {
-      name: 'Bags & Accessories',
-      slug: 'bags-accessories',
-      description: 'Practical companions for school and day trips.',
-      ageRange: '3–12 yrs',
+      name: 'Diapering',
+      slug: 'diapering',
+      description: 'Diapers and everyday changing essentials.',
+      ageRange: '0–4 yrs',
       image: { url: demoImage('product_explorer_backpack_1796704500901.jpg') },
       displayOrder: 5,
+      subcategories: [
+        { name: 'Diapers', slug: 'diapers', displayOrder: 1 },
+        { name: 'Pull-up Pants', slug: 'pull-up-pants', displayOrder: 2 },
+        { name: 'Wipes', slug: 'wipes', displayOrder: 3 },
+        { name: 'Rash Care', slug: 'rash-care', displayOrder: 4 },
+        { name: 'Changing Bags', slug: 'changing-bags', displayOrder: 5 },
+      ],
+    },
+    {
+      name: 'Gear',
+      slug: 'gear',
+      description: 'Strollers, carriers, nursery gear and travel essentials.',
+      ageRange: '0–8 yrs',
+      image: { url: demoImage('product_explorer_backpack_1796704500901.jpg') },
+      displayOrder: 6,
+      subcategories: [
+        { name: 'Strollers', slug: 'strollers', displayOrder: 1 },
+        { name: 'Car Seats', slug: 'car-seats', displayOrder: 2 },
+        { name: 'Baby Carriers', slug: 'baby-carriers', displayOrder: 3 },
+        { name: 'Nursery Furniture', slug: 'nursery-furniture', displayOrder: 4 },
+        { name: 'Travel Bags', slug: 'travel-bags', displayOrder: 5 },
+      ],
+    },
+    {
+      name: 'Feeding',
+      slug: 'feeding',
+      description: 'Mealtime essentials and feeding accessories.',
+      ageRange: '0–6 yrs',
+      image: { url: demoImage('product_explorer_backpack_1796704500901.jpg') },
+      displayOrder: 7,
+      subcategories: [
+        { name: 'Bibs & Aprons', slug: 'bibs-aprons', displayOrder: 1 },
+        { name: 'Sippers & Bottles', slug: 'sippers-bottles', displayOrder: 2 },
+        { name: 'Bowls & Plates', slug: 'bowls-plates', displayOrder: 3 },
+        { name: 'Baby Formula', slug: 'baby-formula', displayOrder: 4 },
+        { name: 'High Chairs', slug: 'high-chairs', displayOrder: 5 },
+      ],
+    },
+    {
+      name: 'Bath',
+      slug: 'bath',
+      description: 'Bath time, skin care and everyday hygiene.',
+      ageRange: '0–10 yrs',
+      image: { url: demoImage('product_knit_cardigan_dress_1796704501484.jpg') },
+      displayOrder: 8,
+      subcategories: [
+        { name: 'Towels', slug: 'towels', displayOrder: 1 },
+        { name: 'Soap & Shampoo', slug: 'soap-shampoo', displayOrder: 2 },
+        { name: 'Bath Toys', slug: 'bath-toys', displayOrder: 3 },
+        { name: 'Lotions & Oils', slug: 'lotions-oils', displayOrder: 4 },
+        { name: 'Skin Care', slug: 'skin-care', displayOrder: 5 },
+      ],
+    },
+    {
+      name: 'Nursery',
+      slug: 'nursery',
+      description: 'Comfortable sleep and nursery essentials.',
+      ageRange: '3–12 yrs',
+      image: { url: demoImage('product_denim_dungaree_1796704504014.jpg') },
+      displayOrder: 9,
+      subcategories: [
+        { name: 'Cribs & Cots', slug: 'cribs-cots', displayOrder: 1 },
+        { name: 'Mattresses', slug: 'mattresses', displayOrder: 2 },
+        { name: 'Blankets', slug: 'blankets', displayOrder: 3 },
+        { name: 'Night Lights', slug: 'night-lights', displayOrder: 4 },
+        { name: 'Storage', slug: 'storage', displayOrder: 5 },
+      ],
     },
   ]) {
     categories[category.slug] = await insertIfMissing(Category, { slug: category.slug }, category);
+    await Category.updateOne(
+      { slug: category.slug },
+      { $set: { subcategories: category.subcategories || [], showInMenu: true, isActive: true } }
+    );
   }
+  await Category.updateMany(
+    { slug: { $in: ['festive-wear', 'everyday-cotton', 'knitwear', 'wooden-toys', 'bags-accessories'] } },
+    { $set: { isActive: false, showInMenu: false } }
+  );
 
   const brands = {};
   for (const brand of [
@@ -111,7 +214,8 @@ async function seed() {
       slug: 'sage-organic-linen-kurta-set',
       shortDescription: 'A breathable kurta set for celebrations and family gatherings.',
       description: 'Demo product: a soft cotton-linen kurta and trouser set designed for comfortable festive wear.',
-      category: 'festive-wear',
+      category: 'boy-fashion',
+      subcategory: 'sets-suits',
       brand: 'durbar-atelier',
       ageGroup: '2–8 yrs',
       material: 'Organic cotton-linen blend',
@@ -134,7 +238,8 @@ async function seed() {
       slug: 'cozy-cloud-knit-cardigan-dress',
       shortDescription: 'A soft knit layer with an easy, playful silhouette.',
       description: 'Demo product: a comfortable knit dress for cool mornings, playdates, and relaxed weekends.',
-      category: 'knitwear',
+      category: 'girl-fashion',
+      subcategory: 'dresses',
       brand: 'little-loom',
       ageGroup: '2–8 yrs',
       material: 'Soft cotton knit',
@@ -154,7 +259,8 @@ async function seed() {
       slug: 'forest-friends-wooden-castle-blocks',
       shortDescription: 'A versatile wooden playset for building little worlds.',
       description: 'Demo product: smooth wooden blocks encourage open-ended building and imaginative play.',
-      category: 'wooden-toys',
+      category: 'toys',
+      subcategory: 'learning-educational',
       brand: 'playwood-studio',
       ageGroup: '3–8 yrs',
       material: 'Smooth-finished beechwood',
@@ -173,7 +279,8 @@ async function seed() {
       slug: 'tiny-trail-explorer-backpack',
       shortDescription: 'A lightweight backpack for school days and small adventures.',
       description: 'Demo product: a compact everyday backpack with room for a water bottle and favorite essentials.',
-      category: 'bags-accessories',
+      category: 'gear',
+      subcategory: 'travel-bags',
       brand: 'durbar-atelier',
       ageGroup: '3–10 yrs',
       material: 'Durable cotton canvas',
@@ -192,7 +299,8 @@ async function seed() {
       slug: 'indigo-daydream-denim-dungaree',
       shortDescription: 'An easy-fit dungaree made for all-day play.',
       description: 'Demo product: a soft denim dungaree with adjustable straps and practical pockets.',
-      category: 'everyday-cotton',
+      category: 'boy-fashion',
+      subcategory: 'jeans-trousers',
       brand: 'little-loom',
       ageGroup: '2–8 yrs',
       material: 'Soft cotton denim',
@@ -212,17 +320,22 @@ async function seed() {
   const products = {};
   const variants = {};
   for (const spec of productSpecs) {
-    const { variants: variantSpecs, category, brand, ...productData } = spec;
+    const { variants: variantSpecs, category, subcategory, brand, ...productData } = spec;
     const product = await insertIfMissing(
       Product,
       { slug: productData.slug },
       {
         ...productData,
         category: categories[category]._id,
+        subcategorySlug: subcategory || '',
         brand: brands[brand]._id,
       }
     );
     products[product.slug] = product;
+    await Product.updateOne(
+      { _id: product._id },
+      { $set: { category: categories[category]._id, subcategorySlug: subcategory || '' } }
+    );
 
     if (product.images.length === 0 && productData.images?.length) {
       product.images = productData.images;
