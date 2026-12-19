@@ -50,16 +50,16 @@ Frontend runs at `http://localhost:5173`.
 
 ## Production Deployment
 
-### Backend on Netlify
+### Backend on Render
 
-The root `netlify.toml` configures Netlify to build the API from `backend/` and route `/api/*` requests to its serverless function. Connect `PradeepGorkhali/kidsdurbar` to Netlify and let it use the committed configuration.
+The root `render.yaml` defines a Render web service using `backend/` as its root directory. In Render, choose **New → Blueprint**, select this repository, and apply the blueprint. It installs dependencies with `npm ci`, starts the API with `npm start`, and checks `/api/health`.
 
-Add these environment variables in **Netlify → Site configuration → Environment variables**. Use real values only in Netlify’s settings; never commit `.env` files.
+Add these environment variables in the Render service settings. The blueprint marks credentials as unsynced so you can enter them privately in Render; never commit `.env` files.
 
 | Variable | Value |
 | --- | --- |
 | `MONGODB_URI` | MongoDB Atlas connection string |
-| `FRONTEND_URL` | Exact public cPanel origin, such as `https://kidsdurbar.com` |
+| `FRONTEND_URL` | Exact public cPanel origin, such as `https://kidsdurbar.com`, with no trailing slash |
 | `FIREBASE_PROJECT_ID` | Firebase project ID |
 | `FIREBASE_CLIENT_EMAIL` | Firebase service-account client email |
 | `FIREBASE_PRIVATE_KEY` | Firebase service-account `private_key` value; preserve escaped `\n` sequences |
@@ -67,9 +67,9 @@ Add these environment variables in **Netlify → Site configuration → Environm
 | `CLOUDINARY_API_KEY` | Cloudinary API key |
 | `CLOUDINARY_API_SECRET` | Cloudinary API secret |
 
-Allow Netlify to reach MongoDB Atlas in the Atlas network access settings. Netlify Functions do not have a fixed outbound IP on the standard plan; if you allow `0.0.0.0/0`, use a dedicated database user with a strong password and minimum required privileges. Uploaded product images are stored in Cloudinary, not the temporary function filesystem.
+Allow the Render service to reach MongoDB Atlas through the Atlas network access list. Uploaded product images are stored in Cloudinary rather than the service filesystem. Do not set `PORT` manually; Render supplies it.
 
-After deployment, the API health endpoint is `https://YOUR-NETLIFY-SITE.netlify.app/api/health`.
+After deployment, the API health endpoint is `https://YOUR-RENDER-SERVICE.onrender.com/api/health`.
 
 ### Frontend on cPanel
 
@@ -79,12 +79,12 @@ In PowerShell:
 
 ```powershell
 cd frontend
-$env:VITE_API_URL = "https://YOUR-NETLIFY-SITE.netlify.app/api"
+$env:VITE_API_URL = "https://YOUR-RENDER-SERVICE.onrender.com/api"
 npm ci
 npm run build
 ```
 
-Set `VITE_FIREBASE_*` variables before building if the Firebase web configuration is not already supplied by `firebase-applet-config.json`. Vite embeds these values at build time, so rebuild after changing them. Set `FRONTEND_URL` in Netlify to the exact cPanel origin (scheme and domain, no trailing slash) so API CORS allows the storefront.
+Set `VITE_FIREBASE_*` variables before building if the Firebase web configuration is not already supplied by `firebase-applet-config.json`. Vite embeds these values at build time, so rebuild after changing them. Set `FRONTEND_URL` in Render to the exact cPanel origin so API CORS allows the storefront.
 
 ### Order Tracking, Invoices & Homepage Reviews
 
