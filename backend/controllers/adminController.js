@@ -8,7 +8,7 @@ import StoreSettings from '../models/StoreSettings.js';
 import NewsletterSubscriber from '../models/NewsletterSubscriber.js';
 import ContactMessage from '../models/ContactMessage.js';
 import AdminActivityLog from '../models/AdminActivityLog.js';
-import { uploadBufferToCloudinary } from '../services/cloudinaryService.js';
+import { uploadBufferToCloudinary, deleteFromCloudinary, cloudinaryPublicIdFromUrl } from '../services/cloudinaryService.js';
 
 const DEFAULT_HERO_TAGS = [
   { id: 'ht-1', title: 'Cash on Delivery', subtitle: 'Available nationwide', icon: 'truck', active: true },
@@ -543,9 +543,11 @@ export const createCourierPartner = asyncHandler(async (req, res) => {
   await ensureStorefrontMetaSeeded(settings);
 
   let logoUrl = logo ? String(logo).trim() : '';
+  let logoPublicId = '';
   if (req.file) {
     const uploaded = await uploadBufferToCloudinary(req.file.buffer, 'kids-durbar/couriers');
     logoUrl = uploaded.url;
+    logoPublicId = uploaded.publicId;
   }
 
   const courier = {
@@ -553,6 +555,7 @@ export const createCourierPartner = asyncHandler(async (req, res) => {
     name: String(name).trim(),
     tagline: String(tagline || 'Logistics Partner').trim(),
     logo: logoUrl,
+    logoPublicId,
     website: website ? String(website).trim() : '',
     active: active !== undefined ? active !== 'false' && active !== false : true,
   };
@@ -572,21 +575,36 @@ export const updateCourierPartner = asyncHandler(async (req, res) => {
   if (tagline !== undefined) courier.tagline = String(tagline).trim();
   if (website !== undefined) courier.website = String(website).trim();
   if (active !== undefined) courier.active = active !== 'false' && active !== false;
+  let previousLogoPublicId = '';
   if (req.file) {
     const uploaded = await uploadBufferToCloudinary(req.file.buffer, 'kids-durbar/couriers');
+    previousLogoPublicId = courier.logoPublicId || cloudinaryPublicIdFromUrl(courier.logo);
     courier.logo = uploaded.url;
+    courier.logoPublicId = uploaded.publicId;
   } else if (logo !== undefined) {
-    courier.logo = String(logo).trim();
+    const newLogo = String(logo).trim();
+    if (newLogo !== courier.logo) {
+      previousLogoPublicId = courier.logoPublicId || cloudinaryPublicIdFromUrl(courier.logo);
+      courier.logo = newLogo;
+      courier.logoPublicId = cloudinaryPublicIdFromUrl(newLogo);
+    }
   }
   await settings.save();
+  if (previousLogoPublicId && previousLogoPublicId !== courier.logoPublicId) {
+    await deleteFromCloudinary(previousLogoPublicId);
+  }
   res.json({ courierPartner: courier, courierPartners: settings.courierPartners });
 });
 
 export const deleteCourierPartner = asyncHandler(async (req, res) => {
   const settings = await StoreSettings.findOne();
   if (!settings) return res.status(404).json({ error: 'Settings not found.' });
+  const courier = (settings.courierPartners || []).find((c) => c.id === req.params.id);
+  if (!courier) return res.status(404).json({ error: 'Courier partner not found.' });
   settings.courierPartners = (settings.courierPartners || []).filter((c) => c.id !== req.params.id);
   await settings.save();
+  const publicId = courier.logoPublicId || cloudinaryPublicIdFromUrl(courier.logo);
+  if (publicId) await deleteFromCloudinary(publicId);
   res.json({ deleted: true, courierPartners: settings.courierPartners });
 });
 

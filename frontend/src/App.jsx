@@ -6,8 +6,8 @@ import { StoreProvider } from './context/StoreContext.jsx';
 import Header from './components/layout/Header.jsx';
 import Footer from './components/layout/Footer.jsx';
 import CartDrawer from './components/cart/CartDrawer.jsx';
-import MobileInstallModal from './components/common/MobileInstallModal.jsx';
 import AppRoutes from './routes/AppRoutes.jsx';
+import { usePWAInstall } from './hooks/usePWAInstall.js';
 
 function ScrollToTop() {
   const { pathname } = useLocation();
@@ -18,22 +18,32 @@ function ScrollToTop() {
   return null;
 }
 
+function AppShell({ pwaInstall }) {
+  const { pathname } = useLocation();
+  const isAdminPortal = pathname.startsWith('/admin');
+
+  return (
+    <div className="min-h-screen flex flex-col bg-[#FFFAF1] text-slate-900">
+      {!isAdminPortal && <Header />}
+      <div className="flex-1">
+        <AppRoutes />
+      </div>
+      {!isAdminPortal && <Footer pwaInstall={pwaInstall} />}
+      {!isAdminPortal && <CartDrawer />}
+      <Toaster position="bottom-right" />
+    </div>
+  );
+}
+
 export default function App() {
+  const pwaInstall = usePWAInstall();
+
   return (
     <BrowserRouter>
       <ScrollToTop />
       <AuthProvider>
         <StoreProvider>
-          <div className="min-h-screen flex flex-col bg-[#FFFAF1] text-slate-900">
-            <Header />
-            <div className="flex-1">
-              <AppRoutes />
-            </div>
-            <Footer />
-            <CartDrawer />
-            <MobileInstallModal />
-            <Toaster position="bottom-right" />
-          </div>
+          <AppShell pwaInstall={pwaInstall} />
         </StoreProvider>
       </AuthProvider>
     </BrowserRouter>

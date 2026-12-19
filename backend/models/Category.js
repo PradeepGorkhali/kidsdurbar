@@ -13,6 +13,13 @@ const categorySchema = new mongoose.Schema(
     isActive: { type: Boolean, default: true },
     showInMenu: { type: Boolean, default: true },
     displayOrder: { type: Number, default: 0 },
+    subcategories: [
+      {
+        name: { type: String, required: true, trim: true },
+        slug: { type: String, required: true, lowercase: true, trim: true },
+        displayOrder: { type: Number, default: 0 },
+      },
+    ],
   },
   { timestamps: true }
 );

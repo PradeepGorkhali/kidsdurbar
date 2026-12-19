@@ -1,13 +1,16 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import toast from 'react-hot-toast';
-import { Download, Edit3, Mail, Phone, Trash2, Truck, Upload, X } from 'lucide-react';
+import { Download, Edit3, LoaderCircle, Mail, Phone, Trash2, Truck, Upload, X } from 'lucide-react';
 import api from '../../services/api.js';
 import { useStore } from '../../context/StoreContext.jsx';
+import { useAuth } from '../../context/AuthContext.jsx';
 import { formatCurrency } from '../../utils/formatCurrency.js';
 import AdminProductsTab from '../../components/admin/AdminProductsTab.jsx';
 import AdminOrdersTab from '../../components/admin/AdminOrdersTab.jsx';
+import NotificationBell from '../../components/common/NotificationBell.jsx';
 
 export default function AdminDashboard() {
+  const { user: currentAdmin } = useAuth();
   const {
     products,
     categories,
@@ -27,6 +30,8 @@ export default function AdminDashboard() {
     return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
   });
   const [downloadingReport, setDownloadingReport] = useState(false);
+  const [busyActions, setBusyActions] = useState({});
+  const previewUrls = useRef(new Set());
   const [orders, setOrders] = useState([]);
   const [users, setUsers] = useState([]);
   const [coupons, setCoupons] = useState([]);
@@ -39,11 +44,13 @@ export default function AdminDashboard() {
     showInMenu: true,
     displayOrder: 0,
     file: null,
+    subcategories: '',
   });
   const [editingCategory, setEditingCategory] = useState(null);
   const [newUser, setNewUser] = useState({ name: '', email: '', phone: '', role: 'customer' });
+  const [editingUser, setEditingUser] = useState(null);
   const [bannerDrafts, setBannerDrafts] = useState({});
-  const [newBanner, setNewBanner] = useState({ title: '', subtitle: '', ctaLabel: 'Explore Collection', ctaLink: '/shop', file: null });
+  const [newBanner, setNewBanner] = useState({ title: '', subtitle: '', ctaLabel: 'Explore Collection', ctaLink: '/shop', file: null, preview: '' });
   const [newHeroTag, setNewHeroTag] = useState({ title: '', subtitle: '', icon: 'truck', active: true });
   const [editingHeroTag, setEditingHeroTag] = useState(null);
   const [newCourier, setNewCourier] = useState({ name: '', tagline: 'Express Logistics Partner', logo: '', website: '', file: null });
@@ -87,6 +94,32 @@ export default function AdminDashboard() {
     freeShippingThreshold: settings?.freeShippingThreshold ?? 1499,
     announcementText: settings?.announcementText || '',
   });
+
+  const runBusyAction = async (key, action) => {
+    setBusyActions((current) => ({ ...current, [key]: true }));
+    try {
+      return await action();
+    } finally {
+      setBusyActions((current) => ({ ...current, [key]: false }));
+    }
+  };
+
+  const createImagePreview = (file) => {
+    const url = URL.createObjectURL(file);
+    previewUrls.current.add(url);
+    return url;
+  };
+
+  const releaseImagePreview = (url) => {
+    if (previewUrls.current.has(url)) {
+      URL.revokeObjectURL(url);
+      previewUrls.current.delete(url);
+    }
+  };
+
+  useEffect(() => () => {
+    previewUrls.current.forEach((url) => URL.revokeObjectURL(url));
+  }, []);
 
   const loadAdmin = useCallback(async () => {
     try {
@@ -172,7 +205,7 @@ export default function AdminDashboard() {
   useEffect(() => {
     const map = {};
     banners.forEach((b) => {
-      map[b._id] = { ...b, file: null };
+      map[b._id] = { ...b, file: null, preview: b.image?.url || '' };
     });
     setBannerDrafts(map);
   }, [banners]);
@@ -186,6 +219,7 @@ export default function AdminDashboard() {
       formData.append('description', newCat.description);
       formData.append('showInMenu', String(newCat.showInMenu));
       formData.append('displayOrder', String(newCat.displayOrder));
+      formData.append('subcategories', newCat.subcategories);
       if (newCat.file) formData.append('image', newCat.file);
       await api.post('/categories', formData);
       toast.success('Category created');
@@ -196,6 +230,7 @@ export default function AdminDashboard() {
         showInMenu: true,
         displayOrder: categories.length,
         file: null,
+        subcategories: '',
       });
       refreshStore();
     } catch (err) {
@@ -213,6 +248,16 @@ export default function AdminDashboard() {
       formData.append('description', editingCategory.description || '');
       formData.append('showInMenu', String(editingCategory.showInMenu !== false));
       formData.append('displayOrder', String(editingCategory.displayOrder ?? 0));
+      formData.append(
+        'subcategories',
+        JSON.stringify(
+          (editingCategory.subcategories || []).map((item, index) =>
+            typeof item === 'string'
+              ? { name: item, displayOrder: index }
+              : { name: item.name, displayOrder: item.displayOrder ?? index }
+          )
+        )
+      );
       if (editingCategory.file) formData.append('image', editingCategory.file);
       await api.put(`/categories/${editingCategory._id}`, formData);
       toast.success('Category and menu updated');
@@ -236,10 +281,52 @@ export default function AdminDashboard() {
   const handleCreateUser = async (e) => {
     e.preventDefault();
     try {
-      await api.post('/users/admin', newUser);
-      toast.success('User created');
-      setNewUser({ name: '', email: '', phone: '', role: 'customer' });
-      loadAdmin();
+      await runBusyAction('user:create', async () => {
+        await api.post('/users/admin', newUser);
+        toast.success('User created');
+        setNewUser({ name: '', email: '', phone: '', role: 'customer' });
+        await loadAdmin();
+      });
+    } catch (err) {
+      toast.error(err.message);
+    }
+  };
+
+  const handleSaveUser = async (e) => {
+    e.preventDefault();
+    try {
+      await runBusyAction(`user:save:${editingUser._id}`, async () => {
+        await api.patch(`/users/${editingUser._id}/admin`, editingUser);
+        toast.success('User updated');
+        setEditingUser(null);
+        await loadAdmin();
+      });
+    } catch (err) {
+      toast.error(err.message);
+    }
+  };
+
+  const handleDeleteUser = async (user) => {
+    if (!window.confirm(`Delete user ${user.name} (${user.email})? This cannot be undone.`)) return;
+    try {
+      await runBusyAction(`user:delete:${user._id}`, async () => {
+        await api.delete(`/users/${user._id}`);
+        toast.success('User deleted');
+        if (editingUser?._id === user._id) setEditingUser(null);
+        await loadAdmin();
+      });
+    } catch (err) {
+      toast.error(err.message);
+    }
+  };
+
+  const handleToggleUserBlock = async (user) => {
+    try {
+      await runBusyAction(`user:block:${user._id}`, async () => {
+        await api.patch(`/users/${user._id}/block`);
+        toast.success(user.isBlocked ? 'User enabled' : 'User disabled');
+        await loadAdmin();
+      });
     } catch (err) {
       toast.error(err.message);
     }
@@ -282,15 +369,22 @@ export default function AdminDashboard() {
     const d = bannerDrafts[id];
     if (!d) return;
     try {
-      const fd = new FormData();
-      fd.append('title', d.title);
-      fd.append('subtitle', d.subtitle || '');
-      fd.append('ctaLabel', d.ctaLabel || 'Explore Collection');
-      fd.append('ctaLink', d.ctaLink || '/shop');
-      if (d.file) fd.append('image', d.file);
-      await api.put(`/banners/${id}`, fd, { headers: { 'Content-Type': 'multipart/form-data' } });
-      toast.success('Hero banner updated');
-      refreshStore();
+      await runBusyAction(`banner:save:${id}`, async () => {
+        const fd = new FormData();
+        fd.append('title', d.title);
+        fd.append('subtitle', d.subtitle || '');
+        fd.append('ctaLabel', d.ctaLabel || 'Explore Collection');
+        fd.append('ctaLink', d.ctaLink || '/shop');
+        if (d.file) fd.append('image', d.file);
+        const { data } = await api.put(`/banners/${id}`, fd, { headers: { 'Content-Type': 'multipart/form-data' }, timeout: 120000 });
+        releaseImagePreview(d.preview);
+        setBannerDrafts((current) => ({
+          ...current,
+          [id]: { ...current[id], file: null, preview: data.banner.image?.url || current[id]?.preview || '' },
+        }));
+        toast.success('Hero banner updated');
+        await refreshStore();
+      });
     } catch (err) {
       toast.error(err.message);
     }
@@ -299,16 +393,19 @@ export default function AdminDashboard() {
   const handleAddBanner = async (e) => {
     e.preventDefault();
     try {
-      const fd = new FormData();
-      fd.append('title', newBanner.title);
-      fd.append('subtitle', newBanner.subtitle);
-      fd.append('ctaLabel', newBanner.ctaLabel);
-      fd.append('ctaLink', newBanner.ctaLink);
-      if (newBanner.file) fd.append('image', newBanner.file);
-      await api.post('/banners', fd, { headers: { 'Content-Type': 'multipart/form-data' } });
-      toast.success('Hero banner added');
-      setNewBanner({ title: '', subtitle: '', ctaLabel: 'Explore Collection', ctaLink: '/shop', file: null });
-      refreshStore();
+      await runBusyAction('banner:create', async () => {
+        const fd = new FormData();
+        fd.append('title', newBanner.title);
+        fd.append('subtitle', newBanner.subtitle);
+        fd.append('ctaLabel', newBanner.ctaLabel);
+        fd.append('ctaLink', newBanner.ctaLink);
+        if (newBanner.file) fd.append('image', newBanner.file);
+        await api.post('/banners', fd, { headers: { 'Content-Type': 'multipart/form-data' }, timeout: 120000 });
+        releaseImagePreview(newBanner.preview);
+        toast.success('Hero banner added');
+        setNewBanner({ title: '', subtitle: '', ctaLabel: 'Explore Collection', ctaLink: '/shop', file: null, preview: '' });
+        await refreshStore();
+      });
     } catch (err) {
       toast.error(err.message);
     }
@@ -321,7 +418,10 @@ export default function AdminDashboard() {
   return (
     <main className="max-w-7xl mx-auto px-4 sm:px-6 py-8 space-y-6">
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-        <h1 className="font-display text-2xl font-bold">Kids Durbar Admin Dashboard</h1>
+        <div className="flex items-center justify-between gap-3">
+          <h1 className="font-display text-2xl font-bold">Kids Durbar Admin Dashboard</h1>
+          <NotificationBell />
+        </div>
         <div className="flex gap-2 overflow-x-auto pb-1">
           {['analytics', 'products', 'categories', 'hero', 'orders', 'users', 'coupons', 'shipping', 'settings'].map((t) => (
             <button
@@ -477,6 +577,13 @@ export default function AdminDashboard() {
               <input type="text" placeholder="Age Range (1–12 yrs)" value={newCat.ageRange} onChange={(e) => setNewCat({ ...newCat, ageRange: e.target.value })} className="rounded-lg border border-slate-200 px-3 py-2 text-xs" />
               <input type="text" placeholder="Description" value={newCat.description} onChange={(e) => setNewCat({ ...newCat, description: e.target.value })} className="rounded-lg border border-slate-200 px-3 py-2 text-xs" />
             </div>
+            <input
+              type="text"
+              placeholder="Subcategories, comma separated (T-Shirts, Sets & Suits, Jeans)"
+              value={newCat.subcategories}
+              onChange={(e) => setNewCat({ ...newCat, subcategories: e.target.value })}
+              className="w-full rounded-lg border border-slate-200 px-3 py-2 text-xs"
+            />
             <div className="flex flex-wrap items-center gap-5 text-xs text-slate-700">
               <label className="inline-flex items-center gap-2">
                 <input type="checkbox" checked={newCat.showInMenu} onChange={(e) => setNewCat({ ...newCat, showInMenu: e.target.checked })} className="accent-emerald-900" />
@@ -535,6 +642,23 @@ export default function AdminDashboard() {
                   Description
                   <textarea rows={2} value={editingCategory.description || ''} onChange={(e) => setEditingCategory({ ...editingCategory, description: e.target.value })} className="w-full rounded-lg border border-slate-200 px-3 py-2 font-normal" />
                 </label>
+                <label className="block space-y-1 text-xs font-semibold text-slate-700">
+                  Subcategories
+                  <input
+                    type="text"
+                    value={(editingCategory.subcategories || []).map((item) => typeof item === 'string' ? item : item.name).join(', ')}
+                    onChange={(e) => setEditingCategory({
+                      ...editingCategory,
+                      subcategories: e.target.value.split(',').map((name, index) => ({
+                        name: name.trim(),
+                        slug: name.trim().toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, ''),
+                        displayOrder: index,
+                      })).filter((item) => item.name),
+                    })}
+                    placeholder="T-Shirts, Sets & Suits, Jeans"
+                    className="w-full rounded-lg border border-slate-200 px-3 py-2 font-normal"
+                  />
+                </label>
                 <div className="flex flex-wrap items-center gap-5 text-xs text-slate-700">
                   <label className="inline-flex items-center gap-2">
                     <input type="checkbox" checked={editingCategory.showInMenu !== false} onChange={(e) => setEditingCategory({ ...editingCategory, showInMenu: e.target.checked })} className="accent-emerald-900" />
@@ -569,13 +693,53 @@ export default function AdminDashboard() {
               <div key={b._id} className="rounded-xl border border-slate-200 bg-white p-5 space-y-3 text-xs">
                 <input type="text" value={d.title || ''} onChange={(e) => setBannerDrafts((p) => ({ ...p, [b._id]: { ...d, title: e.target.value } }))} className="w-full rounded-lg border border-slate-200 px-3 py-2 font-semibold" />
                 <textarea rows={2} value={d.subtitle || ''} onChange={(e) => setBannerDrafts((p) => ({ ...p, [b._id]: { ...d, subtitle: e.target.value } }))} className="w-full rounded-lg border border-slate-200 px-3 py-2" />
-                <div className="flex flex-wrap items-center justify-between gap-3">
-                  <label className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 px-3 py-2 cursor-pointer">
-                    <Upload className="h-3.5 w-3.5" />
-                    <span>{d.file ? d.file.name : 'Upload New Hero Image'}</span>
-                    <input type="file" accept="image/*" className="hidden" onChange={(e) => setBannerDrafts((p) => ({ ...p, [b._id]: { ...d, file: e.target.files?.[0] || null } }))} />
+                <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                  <label className="space-y-1">
+                    <span className="font-semibold text-slate-600">Hero button text</span>
+                    <input type="text" value={d.ctaLabel || ''} onChange={(e) => setBannerDrafts((p) => ({ ...p, [b._id]: { ...d, ctaLabel: e.target.value } }))} className="w-full rounded-lg border border-slate-200 px-3 py-2" />
                   </label>
-                  <button type="button" onClick={() => handleSaveBanner(b._id)} className="rounded-lg bg-emerald-900 px-4 py-2 font-semibold text-white">Save Hero Slide</button>
+                  <label className="space-y-1">
+                    <span className="font-semibold text-slate-600">Hero button link</span>
+                    <input type="text" value={d.ctaLink || ''} onChange={(e) => setBannerDrafts((p) => ({ ...p, [b._id]: { ...d, ctaLink: e.target.value } }))} placeholder="/shop" className="w-full rounded-lg border border-slate-200 px-3 py-2" />
+                  </label>
+                </div>
+                <div className="flex flex-wrap items-center justify-between gap-3">
+                  <div className="flex min-w-0 flex-wrap items-center gap-3">
+                    <label className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 px-3 py-2">
+                      <Upload className="h-3.5 w-3.5" />
+                      <span>{d.file ? d.file.name : 'Choose hero image (JPG, PNG, WEBP; max 5 MB)'}</span>
+                      <input
+                        type="file"
+                        accept="image/jpeg,image/png,image/webp"
+                        className="hidden"
+                        onChange={(e) => {
+                          const file = e.target.files?.[0];
+                          e.target.value = '';
+                          if (!file) return;
+                          if (file.size > 5 * 1024 * 1024) {
+                            toast.error('Hero image must be 5 MB or smaller.');
+                            return;
+                          }
+                          releaseImagePreview(bannerDrafts[b._id]?.preview);
+                          const preview = createImagePreview(file);
+                          setBannerDrafts((p) => ({
+                            ...p,
+                            [b._id]: { ...(p[b._id] || b), file, preview },
+                          }));
+                        }}
+                      />
+                    </label>
+                    {d.preview && <img src={d.preview} alt={`Preview of ${d.title || 'hero slide'}`} className="h-16 w-28 rounded-lg border border-slate-200 object-cover" />}
+                  </div>
+                  <button
+                    type="button"
+                    disabled={Boolean(busyActions[`banner:save:${b._id}`])}
+                    onClick={() => handleSaveBanner(b._id)}
+                    className="inline-flex items-center gap-2 rounded-lg bg-emerald-900 px-4 py-2 font-semibold text-white disabled:opacity-60"
+                  >
+                    {busyActions[`banner:save:${b._id}`] && <LoaderCircle className="h-4 w-4 animate-spin" />}
+                    Save Hero Slide
+                  </button>
                 </div>
               </div>
             );
@@ -585,9 +749,46 @@ export default function AdminDashboard() {
             <h3 className="font-bold">Add Hero Slide</h3>
             <input type="text" required placeholder="Hero Heading" value={newBanner.title} onChange={(e) => setNewBanner({ ...newBanner, title: e.target.value })} className="w-full rounded-lg border border-slate-200 px-3 py-2" />
             <input type="text" placeholder="Hero Paragraph" value={newBanner.subtitle} onChange={(e) => setNewBanner({ ...newBanner, subtitle: e.target.value })} className="w-full rounded-lg border border-slate-200 px-3 py-2" />
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+              <label className="space-y-1">
+                <span className="font-semibold text-slate-600">Hero button text</span>
+                <input type="text" value={newBanner.ctaLabel} onChange={(e) => setNewBanner({ ...newBanner, ctaLabel: e.target.value })} className="w-full rounded-lg border border-slate-200 px-3 py-2" />
+              </label>
+              <label className="space-y-1">
+                <span className="font-semibold text-slate-600">Hero button link</span>
+                <input type="text" value={newBanner.ctaLink} onChange={(e) => setNewBanner({ ...newBanner, ctaLink: e.target.value })} placeholder="/shop" className="w-full rounded-lg border border-slate-200 px-3 py-2" />
+              </label>
+            </div>
             <div className="flex items-center justify-between gap-3">
-              <input type="file" accept="image/*" required onChange={(e) => setNewBanner({ ...newBanner, file: e.target.files?.[0] || null })} />
-              <button type="submit" className="rounded-lg bg-slate-900 px-4 py-2 font-semibold text-white">Add Hero Slide</button>
+              <div className="flex min-w-0 flex-wrap items-center gap-3">
+                <label className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 px-3 py-2">
+                  <Upload className="h-3.5 w-3.5" />
+                  <span>{newBanner.file ? newBanner.file.name : 'Choose hero image (JPG, PNG, WEBP; max 5 MB)'}</span>
+                  <input
+                    type="file"
+                    accept="image/jpeg,image/png,image/webp"
+                    required
+                    className="hidden"
+                    onChange={(e) => {
+                      const file = e.target.files?.[0];
+                      e.target.value = '';
+                      if (!file) return;
+                      if (file.size > 5 * 1024 * 1024) {
+                        toast.error('Hero image must be 5 MB or smaller.');
+                        return;
+                      }
+                      releaseImagePreview(newBanner.preview);
+                      const preview = createImagePreview(file);
+                      setNewBanner((current) => ({ ...current, file, preview }));
+                    }}
+                  />
+                </label>
+                {newBanner.preview && <img src={newBanner.preview} alt="New hero image preview" className="h-16 w-28 rounded-lg border border-slate-200 object-cover" />}
+              </div>
+              <button type="submit" disabled={Boolean(busyActions['banner:create'])} className="inline-flex items-center gap-2 rounded-lg bg-slate-900 px-4 py-2 font-semibold text-white disabled:opacity-60">
+                {busyActions['banner:create'] && <LoaderCircle className="h-4 w-4 animate-spin" />}
+                Add Hero Slide
+              </button>
             </div>
           </form>
 
@@ -661,10 +862,16 @@ export default function AdminDashboard() {
             <form
               onSubmit={async (e) => {
                 e.preventDefault();
-                await api.post('/settings/hero-tags', newHeroTag);
-                toast.success('Hero tag added');
-                setNewHeroTag({ title: '', subtitle: '', icon: 'truck', active: true });
-                refreshStore();
+                try {
+                  await runBusyAction('hero-tag:create', async () => {
+                    await api.post('/settings/hero-tags', newHeroTag);
+                    toast.success('Hero tag added');
+                    setNewHeroTag({ title: '', subtitle: '', icon: 'truck', active: true });
+                    await refreshStore();
+                  });
+                } catch (err) {
+                  toast.error(err.message);
+                }
               }}
               className="grid grid-cols-1 sm:grid-cols-4 gap-3"
             >
@@ -680,17 +887,26 @@ export default function AdminDashboard() {
                 <option value="wallet">Wallet</option>
                 <option value="package">Package</option>
               </select>
-              <button type="submit" className="rounded-lg bg-emerald-900 px-4 py-2 font-semibold text-white">Add Tag</button>
+              <button type="submit" disabled={Boolean(busyActions['hero-tag:create'])} className="inline-flex items-center justify-center gap-2 rounded-lg bg-emerald-900 px-4 py-2 font-semibold text-white disabled:opacity-60">
+                {busyActions['hero-tag:create'] && <LoaderCircle className="h-4 w-4 animate-spin" />}
+                Add Tag
+              </button>
             </form>
 
             {editingHeroTag && (
               <form
                 onSubmit={async (e) => {
                   e.preventDefault();
-                  await api.put(`/settings/hero-tags/${editingHeroTag.id}`, editingHeroTag);
-                  toast.success('Hero tag updated');
-                  setEditingHeroTag(null);
-                  refreshStore();
+                  try {
+                    await runBusyAction(`hero-tag:save:${editingHeroTag.id}`, async () => {
+                      await api.put(`/settings/hero-tags/${editingHeroTag.id}`, editingHeroTag);
+                      toast.success('Hero tag updated');
+                      setEditingHeroTag(null);
+                      await refreshStore();
+                    });
+                  } catch (err) {
+                    toast.error(err.message);
+                  }
                 }}
                 className="grid grid-cols-1 sm:grid-cols-4 gap-3 rounded-lg border border-emerald-200 bg-emerald-50/50 p-3"
               >
@@ -707,7 +923,10 @@ export default function AdminDashboard() {
                   <option value="package">Package</option>
                 </select>
                 <div className="flex gap-2">
-                  <button type="submit" className="flex-1 rounded-lg bg-emerald-900 px-3 py-2 font-semibold text-white">Save</button>
+                  <button type="submit" disabled={Boolean(busyActions[`hero-tag:save:${editingHeroTag.id}`])} className="inline-flex flex-1 items-center justify-center gap-2 rounded-lg bg-emerald-900 px-3 py-2 font-semibold text-white disabled:opacity-60">
+                    {busyActions[`hero-tag:save:${editingHeroTag.id}`] && <LoaderCircle className="h-4 w-4 animate-spin" />}
+                    Save
+                  </button>
                   <button type="button" onClick={() => setEditingHeroTag(null)} className="rounded-lg border border-slate-200 bg-white px-3 py-2 font-semibold">Cancel</button>
                 </div>
               </form>
@@ -724,24 +943,39 @@ export default function AdminDashboard() {
                     <button type="button" onClick={() => setEditingHeroTag({ ...tag })} className="rounded border border-slate-200 px-2 py-1 font-semibold">Edit</button>
                     <button
                       type="button"
+                      disabled={Boolean(busyActions[`hero-tag:toggle:${tag.id}`])}
                       onClick={async () => {
-                        await api.put(`/settings/hero-tags/${tag.id}`, { active: !tag.active });
-                        refreshStore();
+                        try {
+                          await runBusyAction(`hero-tag:toggle:${tag.id}`, async () => {
+                            await api.put(`/settings/hero-tags/${tag.id}`, { active: !tag.active });
+                            await refreshStore();
+                          });
+                        } catch (err) {
+                          toast.error(err.message);
+                        }
                       }}
-                      className={`rounded px-2 py-1 font-semibold ${tag.active ? 'bg-emerald-50 text-emerald-900' : 'bg-slate-100 text-slate-500'}`}
+                      className={`inline-flex items-center gap-1 rounded px-2 py-1 font-semibold disabled:opacity-60 ${tag.active ? 'bg-emerald-50 text-emerald-900' : 'bg-slate-100 text-slate-500'}`}
                     >
+                      {busyActions[`hero-tag:toggle:${tag.id}`] && <LoaderCircle className="h-3 w-3 animate-spin" />}
                       {tag.active ? 'Active' : 'Hidden'}
                     </button>
                     <button
                       type="button"
                       onClick={async () => {
-                        await api.delete(`/settings/hero-tags/${tag.id}`);
-                        toast.success('Hero tag deleted');
-                        refreshStore();
+                        try {
+                          await runBusyAction(`hero-tag:delete:${tag.id}`, async () => {
+                            await api.delete(`/settings/hero-tags/${tag.id}`);
+                            toast.success('Hero tag deleted');
+                            await refreshStore();
+                          });
+                        } catch (err) {
+                          toast.error(err.message);
+                        }
                       }}
-                      className="rounded border border-red-100 bg-red-50 p-1.5 text-red-700"
+                      disabled={Boolean(busyActions[`hero-tag:delete:${tag.id}`])}
+                      className="rounded border border-red-100 bg-red-50 p-1.5 text-red-700 disabled:opacity-60"
                     >
-                      <Trash2 className="h-3.5 w-3.5" />
+                      {busyActions[`hero-tag:delete:${tag.id}`] ? <LoaderCircle className="h-3.5 w-3.5 animate-spin" /> : <Trash2 className="h-3.5 w-3.5" />}
                     </button>
                   </div>
                 </div>
@@ -763,24 +997,68 @@ export default function AdminDashboard() {
               <option value="customer">Customer</option>
               <option value="admin">Admin</option>
             </select>
-            <button type="submit" className="rounded-lg bg-emerald-900 px-4 py-2 font-semibold text-white">Create User</button>
+            <button type="submit" disabled={Boolean(busyActions['user:create'])} className="inline-flex items-center justify-center gap-2 rounded-lg bg-emerald-900 px-4 py-2 font-semibold text-white disabled:opacity-60">
+              {busyActions['user:create'] && <LoaderCircle className="h-4 w-4 animate-spin" />}
+              Create User
+            </button>
           </form>
+          {editingUser && (
+            <form onSubmit={handleSaveUser} className="rounded-xl border border-emerald-200 bg-emerald-50/50 p-5 grid grid-cols-1 sm:grid-cols-4 gap-3 text-xs">
+              <input required value={editingUser.name} onChange={(e) => setEditingUser({ ...editingUser, name: e.target.value })} placeholder="Name" className="rounded-lg border border-slate-200 bg-white px-3 py-2" />
+              <input value={editingUser.email} readOnly aria-label="User email (read only)" className="rounded-lg border border-slate-200 bg-slate-100 px-3 py-2 text-slate-500" />
+              <input type="tel" value={editingUser.phone || ''} onChange={(e) => setEditingUser({ ...editingUser, phone: e.target.value })} placeholder="Phone" className="rounded-lg border border-slate-200 bg-white px-3 py-2" />
+              <select
+                value={editingUser.role}
+                disabled={editingUser.email?.toLowerCase() === 'adhikaripradeep11@gmail.com'}
+                onChange={(e) => setEditingUser({ ...editingUser, role: e.target.value })}
+                className="rounded-lg border border-slate-200 bg-white px-3 py-2 disabled:opacity-60"
+              >
+                <option value="customer">Customer</option>
+                <option value="admin">Admin</option>
+              </select>
+              <div className="flex justify-end gap-2 sm:col-span-4">
+                <button type="button" onClick={() => setEditingUser(null)} className="rounded-lg border border-slate-200 bg-white px-3 py-2 font-semibold">Cancel</button>
+                <button type="submit" disabled={Boolean(busyActions[`user:save:${editingUser._id}`])} className="inline-flex items-center gap-2 rounded-lg bg-emerald-900 px-4 py-2 font-semibold text-white disabled:opacity-60">
+                  {busyActions[`user:save:${editingUser._id}`] && <LoaderCircle className="h-4 w-4 animate-spin" />}
+                  Save User
+                </button>
+              </div>
+            </form>
+          )}
           <div className="rounded-xl border border-slate-200 bg-white divide-y divide-slate-100 text-xs">
             {users.map((u) => (
-              <div key={u._id} className="p-4 flex items-center justify-between">
+              <div key={u._id} className="p-4 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
                 <div>
                   <p className="font-bold text-slate-900">{u.name} ({u.role})</p>
-                  <p className="text-slate-500">{u.email}</p>
+                  <p className="text-slate-500">{u.email}{u.phone ? ` · ${u.phone}` : ''}{u.isBlocked ? ' · Disabled' : ''}</p>
                 </div>
-                <button
-                  onClick={async () => {
-                    await api.patch(`/users/${u._id}/block`);
-                    loadAdmin();
-                  }}
-                  className="rounded-lg border border-slate-200 px-3 py-1.5 font-semibold"
-                >
-                  {u.isBlocked ? 'Unblock' : 'Block'}
-                </button>
+                <div className="flex flex-wrap gap-2">
+                  <button type="button" onClick={() => setEditingUser({ ...u })} className="inline-flex items-center gap-1 rounded-lg border border-slate-200 px-3 py-1.5 font-semibold hover:bg-slate-50">
+                    <Edit3 className="h-3.5 w-3.5" /> Edit
+                  </button>
+                  {u.email?.toLowerCase() !== 'adhikaripradeep11@gmail.com' && u._id !== currentAdmin?._id && (
+                    <>
+                      <button
+                        type="button"
+                        disabled={Boolean(busyActions[`user:block:${u._id}`])}
+                        onClick={() => handleToggleUserBlock(u)}
+                        className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 px-3 py-1.5 font-semibold disabled:opacity-60"
+                      >
+                        {busyActions[`user:block:${u._id}`] && <LoaderCircle className="h-3.5 w-3.5 animate-spin" />}
+                        {u.isBlocked ? 'Enable' : 'Disable'}
+                      </button>
+                        <button
+                          type="button"
+                          disabled={Boolean(busyActions[`user:delete:${u._id}`])}
+                          onClick={() => handleDeleteUser(u)}
+                          className="inline-flex items-center gap-1.5 rounded-lg border border-red-100 px-3 py-1.5 font-semibold text-red-700 hover:bg-red-50 disabled:opacity-60"
+                        >
+                          {busyActions[`user:delete:${u._id}`] ? <LoaderCircle className="h-3.5 w-3.5 animate-spin" /> : <Trash2 className="h-3.5 w-3.5" />}
+                          Delete
+                        </button>
+                    </>
+                  )}
+                </div>
               </div>
             ))}
           </div>

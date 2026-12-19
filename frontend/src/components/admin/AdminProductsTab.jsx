@@ -8,6 +8,7 @@ export default function AdminProductsTab({ products, categories, onReload }) {
   const [form, setForm] = useState({
     name: '',
     category: categories[0]?._id || '',
+    subcategorySlug: categories[0]?.subcategories?.[0]?.slug || '',
     basePrice: '1499',
     stock: '20',
     shortDescription: '',
@@ -25,6 +26,7 @@ export default function AdminProductsTab({ products, categories, onReload }) {
       const res = await api.post('/products', {
         ...form,
         category: form.category || categories[0]?._id,
+        subcategorySlug: form.subcategorySlug,
         basePrice: Number(form.basePrice),
         stock: Number(form.stock),
         isFeatured: form.isFeatured,
@@ -42,6 +44,7 @@ export default function AdminProductsTab({ products, categories, onReload }) {
       setForm({
         name: '',
         category: categories[0]?._id || '',
+        subcategorySlug: categories[0]?.subcategories?.[0]?.slug || '',
         basePrice: '1499',
         stock: '20',
         shortDescription: '',
@@ -63,6 +66,7 @@ export default function AdminProductsTab({ products, categories, onReload }) {
       await api.put(`/products/${editing._id}`, {
         name: editing.name,
         category: editing.category?._id || editing.category,
+        subcategorySlug: editing.subcategorySlug || '',
         basePrice: Number(editing.basePrice),
         shortDescription: editing.shortDescription,
         description: editing.description,
@@ -80,7 +84,7 @@ export default function AdminProductsTab({ products, categories, onReload }) {
       if (editFiles.length > 0) {
         const fd = new FormData();
         editFiles.forEach((file) => fd.append('images', file));
-        await api.post(`/products/${editing._id}/images`, fd, {
+        await api.post(`/products/${editing._id}/images?replace=true`, fd, {
           headers: { 'Content-Type': 'multipart/form-data' },
         });
       }
@@ -145,11 +149,28 @@ export default function AdminProductsTab({ products, categories, onReload }) {
           />
           <select
             value={form.category}
-            onChange={(e) => setForm({ ...form, category: e.target.value })}
+            onChange={(e) => {
+              const selected = categories.find((category) => category._id === e.target.value);
+              setForm({
+                ...form,
+                category: e.target.value,
+                subcategorySlug: selected?.subcategories?.[0]?.slug || '',
+              });
+            }}
             className="rounded-lg border border-slate-200 px-3 py-2 text-xs bg-white"
           >
             {categories.map((c) => (
               <option key={c._id} value={c._id}>{c.name}</option>
+            ))}
+          </select>
+          <select
+            value={form.subcategorySlug}
+            onChange={(e) => setForm({ ...form, subcategorySlug: e.target.value })}
+            className="rounded-lg border border-slate-200 px-3 py-2 text-xs bg-white"
+          >
+            <option value="">No subcategory</option>
+            {(categories.find((category) => category._id === form.category)?.subcategories || []).map((subcategory) => (
+              <option key={subcategory.slug} value={subcategory.slug}>{subcategory.name}</option>
             ))}
           </select>
           <input
@@ -303,6 +324,34 @@ export default function AdminProductsTab({ products, categories, onReload }) {
                 onChange={(e) => setEditing({ ...editing, name: e.target.value })}
                 className="w-full rounded-lg border border-slate-200 px-3 py-2"
               />
+              <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+                <select
+                  value={editing.category?._id || editing.category || ''}
+                  onChange={(e) => {
+                    const selected = categories.find((category) => category._id === e.target.value);
+                    setEditing({
+                      ...editing,
+                      category: e.target.value,
+                      subcategorySlug: selected?.subcategories?.[0]?.slug || '',
+                    });
+                  }}
+                  className="rounded-lg border border-slate-200 px-3 py-2"
+                >
+                  {categories.map((category) => (
+                    <option key={category._id} value={category._id}>{category.name}</option>
+                  ))}
+                </select>
+                <select
+                  value={editing.subcategorySlug || ''}
+                  onChange={(e) => setEditing({ ...editing, subcategorySlug: e.target.value })}
+                  className="rounded-lg border border-slate-200 px-3 py-2"
+                >
+                  <option value="">No subcategory</option>
+                  {(categories.find((category) => category._id === (editing.category?._id || editing.category))?.subcategories || []).map((subcategory) => (
+                    <option key={subcategory.slug} value={subcategory.slug}>{subcategory.name}</option>
+                  ))}
+                </select>
+              </div>
               <input
                 type="number"
                 required
@@ -363,7 +412,7 @@ export default function AdminProductsTab({ products, categories, onReload }) {
                 )}
                 <label className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg border border-slate-200 px-3 py-2 font-semibold text-slate-700 hover:bg-slate-50">
                   <Upload className="h-3.5 w-3.5" />
-                  Add More Images (up to 6)
+                  Replace Images (up to 6)
                   <input
                     type="file"
                     multiple

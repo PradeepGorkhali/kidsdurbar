@@ -9,6 +9,8 @@ import {
   downloadInvoice,
   listAllOrders,
   updateOrderStatus,
+  updateAdminOrder,
+  deleteAdminOrder,
 } from '../controllers/orderController.js';
 
 const router = express.Router();
@@ -20,5 +22,7 @@ router.get('/:id/invoice', verifyFirebaseToken, downloadInvoice);
 
 router.get('/', verifyFirebaseToken, requireAdmin, listAllOrders);
 router.patch('/:id/status', verifyFirebaseToken, requireAdmin, updateOrderStatus);
+router.put('/:id', verifyFirebaseToken, requireAdmin, updateAdminOrder);
+router.delete('/:id', verifyFirebaseToken, requireAdmin, deleteAdminOrder);
 
 export default router;

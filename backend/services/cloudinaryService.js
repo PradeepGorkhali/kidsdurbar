@@ -27,7 +27,19 @@ export async function uploadBufferToCloudinary(buffer, folder = 'kids-durbar/pro
 }
 
 export async function deleteFromCloudinary(publicId) {
-  if (!publicId || !process.env.CLOUDINARY_CLOUD_NAME) return;
+  if (!publicId) return;
+  if (!process.env.CLOUDINARY_CLOUD_NAME) {
+    throw new Error('Cloudinary credentials are not configured; the previous image could not be deleted.');
+  }
   configureCloudinary();
-  await cloudinary.uploader.destroy(publicId);
+  await cloudinary.uploader.destroy(publicId, { invalidate: true });
+}
+
+export function cloudinaryPublicIdFromUrl(url) {
+  const uploadPath = String(url || '').split('/upload/')[1];
+  if (!uploadPath) return '';
+  const parts = uploadPath.split('/');
+  const versionIndex = parts.findIndex((part) => /^v\d+$/.test(part));
+  if (versionIndex < 0 || versionIndex === parts.length - 1) return '';
+  return parts.slice(versionIndex + 1).join('/').replace(/\.[^/.]+$/, '');
 }

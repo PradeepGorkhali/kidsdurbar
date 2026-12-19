@@ -87,7 +87,7 @@ export const getProductBySlug = asyncHandler(async (req, res) => {
 });
 
 export const createProduct = asyncHandler(async (req, res) => {
-  const { name, shortDescription, description, category, brand, ageGroup, material, basePrice, compareAtPrice, isFeatured, isNewArrival, isBestSeller, variants } = req.body;
+  const { name, shortDescription, description, category, subcategorySlug, brand, ageGroup, material, basePrice, compareAtPrice, isFeatured, isNewArrival, isBestSeller, variants } = req.body;
   const initialStock = req.body.stock === undefined ? 20 : Number(req.body.stock);
   if (!Number.isInteger(initialStock) || initialStock < 0) {
     return res.status(400).json({ error: 'Stock must be a non-negative whole number.' });
@@ -100,6 +100,7 @@ export const createProduct = asyncHandler(async (req, res) => {
     shortDescription: shortDescription || '',
     description: description || shortDescription || name,
     category,
+    subcategorySlug: subcategorySlug ? String(subcategorySlug).trim().toLowerCase() : '',
     brand: brand || undefined,
     ageGroup: ageGroup || '2–10 yrs',
     material: material || '100% Organic Cotton',
@@ -190,19 +191,34 @@ export const uploadProductImages = asyncHandler(async (req, res) => {
     return res.status(400).json({ error: 'Please attach at least one image file.' });
   }
 
+  const replaceExisting = req.query.replace === 'true';
+  const previousImages = replaceExisting
+    ? product.images.map((image) => ({ publicId: image.publicId }))
+    : [];
   const uploaded = [];
-  for (const file of req.files) {
-    const result = await uploadBufferToCloudinary(file.buffer, 'kids-durbar/products');
-    const imgObj = {
-      url: result.url,
-      publicId: result.publicId,
-      color: req.body?.color || '',
-      isPrimary: product.images.length === 0 && uploaded.length === 0,
-    };
-    product.images.push(imgObj);
-    uploaded.push(imgObj);
+  try {
+    for (const file of req.files) {
+      const result = await uploadBufferToCloudinary(file.buffer, 'kids-durbar/products');
+      uploaded.push({
+        url: result.url,
+        publicId: result.publicId,
+        color: req.body?.color || '',
+        isPrimary: replaceExisting
+          ? uploaded.length === 0
+          : product.images.length === 0 && uploaded.length === 0,
+      });
+    }
+
+    if (replaceExisting) product.images = uploaded;
+    else product.images.push(...uploaded);
+    await product.save();
+  } catch (error) {
+    await Promise.all(uploaded.map((image) => deleteFromCloudinary(image.publicId)));
+    throw error;
   }
-  await product.save();
+  for (const image of previousImages) {
+    if (image.publicId) await deleteFromCloudinary(image.publicId);
+  }
   res.json({ images: product.images });
 });
 

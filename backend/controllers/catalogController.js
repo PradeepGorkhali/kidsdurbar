@@ -8,13 +8,38 @@ import Testimonial from '../models/Testimonial.js';
 import { uploadBufferToCloudinary, deleteFromCloudinary } from '../services/cloudinaryService.js';
 
 // Categories
+function parseSubcategories(value) {
+  if (!value) return [];
+  let items = value;
+  if (typeof value === 'string') {
+    try {
+      items = JSON.parse(value);
+    } catch {
+      items = value.split(',').map((name) => ({ name: name.trim() })).filter((item) => item.name);
+    }
+  }
+  if (!Array.isArray(items)) return [];
+  return items
+    .map((item, index) => {
+      const name = typeof item === 'string' ? item.trim() : String(item.name || '').trim();
+      if (!name) return null;
+      const slug = name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+      return {
+        name,
+        slug,
+        displayOrder: Number.isFinite(Number(item?.displayOrder)) ? Number(item.displayOrder) : index,
+      };
+    })
+    .filter(Boolean);
+}
+
 export const listCategories = asyncHandler(async (_req, res) => {
   const categories = await Category.find({ isActive: true }).sort({ displayOrder: 1, name: 1 });
   res.json({ categories });
 });
 
 export const createCategory = asyncHandler(async (req, res) => {
-  const { name, description, ageRange, showInMenu, displayOrder } = req.body;
+  const { name, description, ageRange, showInMenu, displayOrder, subcategories } = req.body;
   if (!name || !String(name).trim()) return res.status(400).json({ error: 'Category name is required.' });
   const slug = String(name).toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
   if (await Category.exists({ slug })) return res.status(409).json({ error: 'A category with this name already exists.' });
@@ -30,6 +55,7 @@ export const createCategory = asyncHandler(async (req, res) => {
     image,
     showInMenu: showInMenu === undefined ? true : showInMenu === true || showInMenu === 'true',
     displayOrder: Number.isFinite(Number(displayOrder)) ? Number(displayOrder) : 0,
+    subcategories: parseSubcategories(subcategories),
   });
   res.status(201).json({ category });
 });
@@ -38,7 +64,7 @@ export const updateCategory = asyncHandler(async (req, res) => {
   const category = await Category.findById(req.params.id);
   if (!category) return res.status(404).json({ error: 'Category not found.' });
 
-  const { name, description, ageRange, showInMenu, displayOrder, isActive } = req.body || {};
+  const { name, description, ageRange, showInMenu, displayOrder, isActive, subcategories } = req.body || {};
   if (name !== undefined) {
     const cleanName = String(name).trim();
     if (!cleanName) return res.status(400).json({ error: 'Category name is required.' });
@@ -54,12 +80,14 @@ export const updateCategory = asyncHandler(async (req, res) => {
   if (showInMenu !== undefined) category.showInMenu = showInMenu === true || showInMenu === 'true';
   if (displayOrder !== undefined && Number.isFinite(Number(displayOrder))) category.displayOrder = Number(displayOrder);
   if (isActive !== undefined) category.isActive = isActive === true || isActive === 'true';
+  if (subcategories !== undefined) category.subcategories = parseSubcategories(subcategories);
+  let previousPublicId = '';
   if (req.file) {
-    const previousPublicId = category.image?.publicId;
+    previousPublicId = category.image?.publicId || '';
     category.image = await uploadBufferToCloudinary(req.file.buffer, 'kids-durbar/categories');
-    if (previousPublicId) await deleteFromCloudinary(previousPublicId);
   }
   await category.save();
+  if (previousPublicId) await deleteFromCloudinary(previousPublicId);
   res.json({ category });
 });
 
@@ -115,12 +143,18 @@ export const updateBanner = asyncHandler(async (req, res) => {
   if (ctaLabel !== undefined) banner.ctaLabel = String(ctaLabel).trim();
   if (ctaLink !== undefined) banner.ctaLink = String(ctaLink).trim();
   if (isActive !== undefined) banner.isActive = Boolean(isActive);
+  let previousPublicId = '';
   if (req.file) {
+    previousPublicId = banner.image?.publicId || '';
     banner.image = await uploadBufferToCloudinary(req.file.buffer, 'kids-durbar/banners');
   } else if (imageUrl) {
+    previousPublicId = banner.image?.publicId || '';
     banner.image = { url: String(imageUrl), publicId: '' };
   }
   await banner.save();
+  if (previousPublicId && previousPublicId !== banner.image?.publicId) {
+    await deleteFromCloudinary(previousPublicId);
+  }
   res.json({ banner });
 });
 

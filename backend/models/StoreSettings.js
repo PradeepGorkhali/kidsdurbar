@@ -66,6 +66,7 @@ const storeSettingsSchema = new mongoose.Schema(
           name: { type: String, required: true },
           tagline: { type: String, default: '' },
           logo: { type: String, default: '' },
+          logoPublicId: { type: String, default: '' },
           website: { type: String, default: '' },
           active: { type: Boolean, default: true },
         },

@@ -1,6 +1,7 @@
 import { asyncHandler } from '../utils/asyncHandler.js';
 import User from '../models/User.js';
 import AdminActivityLog from '../models/AdminActivityLog.js';
+import { getFirebaseAuth } from '../config/firebaseAdmin.js';
 
 export const updateProfile = asyncHandler(async (req, res) => {
   const { name, phone, photoURL } = req.body || {};
@@ -87,9 +88,69 @@ export const updateUserRole = asyncHandler(async (req, res) => {
   res.json({ user: target });
 });
 
+export const updateAdminUser = asyncHandler(async (req, res) => {
+  const target = await User.findById(req.params.id);
+  if (!target) return res.status(404).json({ error: 'User not found.' });
+  if (target.email?.toLowerCase() === 'adhikaripradeep11@gmail.com' && req.body?.role === 'customer') {
+    return res.status(400).json({ error: 'Primary admin role cannot be revoked.' });
+  }
+
+  const { name, phone, role } = req.body || {};
+  if (name !== undefined) target.name = String(name).trim();
+  if (phone !== undefined) target.phone = String(phone).trim();
+  if (role !== undefined) target.role = role === 'admin' ? 'admin' : 'customer';
+  await target.save();
+  await AdminActivityLog.create({
+    adminUser: req.user._id,
+    actorEmail: req.user.email,
+    action: `Updated ${target.role} user`,
+    entityType: 'User',
+    entityId: String(target._id),
+    details: target.email,
+  });
+  res.json({ user: target });
+});
+
+export const deleteAdminUser = asyncHandler(async (req, res) => {
+  const target = await User.findById(req.params.id);
+  if (!target) return res.status(404).json({ error: 'User not found.' });
+  if (String(target._id) === String(req.user._id)) {
+    return res.status(400).json({ error: 'You cannot delete your own admin account.' });
+  }
+  if (target.email?.toLowerCase() === 'adhikaripradeep11@gmail.com') {
+    return res.status(400).json({ error: 'The primary admin account cannot be deleted.' });
+  }
+
+  if (target.firebaseUID && !target.firebaseUID.startsWith('pending-')) {
+    const firebaseAuth = getFirebaseAuth();
+    if (!firebaseAuth) {
+      return res.status(503).json({ error: 'Firebase Admin is unavailable; user was not deleted.' });
+    }
+    try {
+      await firebaseAuth.deleteUser(target.firebaseUID);
+    } catch (error) {
+      if (error.code !== 'auth/user-not-found') throw error;
+    }
+  }
+
+  await target.deleteOne();
+  await AdminActivityLog.create({
+    adminUser: req.user._id,
+    actorEmail: req.user.email,
+    action: `Deleted ${target.role} user`,
+    entityType: 'User',
+    entityId: String(target._id),
+    details: target.email,
+  });
+  res.json({ deleted: true });
+});
+
 export const toggleBlockUser = asyncHandler(async (req, res) => {
   const target = await User.findById(req.params.id);
   if (!target) return res.status(404).json({ error: 'User not found.' });
+  if (String(target._id) === String(req.user._id) || target.email?.toLowerCase() === 'adhikaripradeep11@gmail.com') {
+    return res.status(400).json({ error: 'This admin account cannot be disabled.' });
+  }
   target.isBlocked = !target.isBlocked;
   await target.save();
 

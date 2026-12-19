@@ -40,6 +40,16 @@
     background-color: #fffaf1;
     color: #332416;
   }
+  button:not(:disabled),
+  a[href],
+  [role="button"],
+  label,
+  select {
+    cursor: pointer;
+  }
+  button:disabled {
+    cursor: not-allowed;
+  }
   h1, h2, h3, .font-display {
     font-family: var(--font-display);
   }
@@ -76,4 +86,35 @@
   .gallery-image-enter {
     animation: none;
   }
+}
+
+/* Marketplace theme aliases: keep every storefront page consistent with the homepage. */
+.bg-emerald-900,
+.bg-emerald-950 {
+  background-color: #22305c !important;
+}
+.hover\:bg-emerald-800:hover,
+.hover\:bg-emerald-900:hover {
+  background-color: #148da3 !important;
+}
+.bg-emerald-800 {
+  background-color: #19a8c0 !important;
+}
+.bg-emerald-50,
+.bg-emerald-100 {
+  background-color: #edf9fb !important;
+}
+.text-emerald-800,
+.text-emerald-900 {
+  color: #148da3 !important;
+}
+.text-emerald-50,
+.text-emerald-100,
+.text-emerald-200 {
+  color: #e9fbfd !important;
+}
+.border-emerald-800,
+.border-emerald-900,
+.border-emerald-200 {
+  border-color: #67c2d1 !important;
 }

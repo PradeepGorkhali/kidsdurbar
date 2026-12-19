@@ -17,6 +17,7 @@ const productSchema = new mongoose.Schema(
     shortDescription: { type: String, default: '' },
     description: { type: String, required: true },
     category: { type: mongoose.Schema.Types.ObjectId, ref: 'Category', required: true, index: true },
+    subcategorySlug: { type: String, default: '', lowercase: true, trim: true, index: true },
     brand: { type: mongoose.Schema.Types.ObjectId, ref: 'Brand', index: true },
     ageGroup: { type: String, default: '2–10 yrs' },
     material: { type: String, default: '100% Organic Cotton' },

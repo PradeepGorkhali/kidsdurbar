@@ -40,8 +40,6 @@ export function StoreProvider({ children }) {
       return [];
     }
   });
-  const [installModalOpen, setInstallModalOpen] = useState(false);
-
   const loadStore = useCallback(async () => {
     setLoading(true);
     try {
@@ -202,8 +200,6 @@ export function StoreProvider({ children }) {
         wishlist,
         toggleWishlist,
         refreshStore: loadStore,
-        installModalOpen,
-        setInstallModalOpen,
       }}
     >
       {children}
