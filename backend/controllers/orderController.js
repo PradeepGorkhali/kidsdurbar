@@ -9,7 +9,7 @@ import { generateInvoicePdfStream } from '../services/invoiceService.js';
 
 const createOrderPlacedNotifications = async (order) => {
   try {
-    const admins = await User.find({ role: 'admin', isBlocked: false }).select('_id').lean();
+    const admins = await User.find({ role: 'admin', isBlocked: { $ne: true } }).select('_id').lean();
     let customerId = order.user;
     if (!customerId) {
       const customer = await User.findOne({ email: order.customerEmail }).select('_id').lean();
