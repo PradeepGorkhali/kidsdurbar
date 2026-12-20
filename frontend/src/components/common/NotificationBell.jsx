@@ -34,14 +34,21 @@ export default function NotificationBell() {
 
     let active = true;
     let errorWasShown = false;
+    let requestInProgress = false;
     const loadNotifications = async () => {
+      if (requestInProgress) return;
+      requestInProgress = true;
       try {
         const { data } = await api.get('/notifications');
         if (!active) return;
         const nextNotifications = data.notifications || [];
         if (notificationsLoaded.current) {
           const newlyArrived = nextNotifications.filter((item) => !seenNotificationIds.current.has(item._id));
-          if (newlyArrived.length) playNotificationSound();
+          if (newlyArrived.length) {
+            playNotificationSound();
+            const newest = newlyArrived[0];
+            toast(`${newest.title}: ${newest.message}`, { icon: '🔔', duration: 6000 });
+          }
         }
         nextNotifications.forEach((item) => seenNotificationIds.current.add(item._id));
         notificationsLoaded.current = true;
@@ -52,14 +59,18 @@ export default function NotificationBell() {
           toast.error(`Could not load notifications: ${error.message}`);
           errorWasShown = true;
         }
+      } finally {
+        requestInProgress = false;
       }
     };
 
     loadNotifications();
-    const intervalId = window.setInterval(loadNotifications, 12000);
+    const intervalId = window.setInterval(loadNotifications, 5000);
+    window.addEventListener('focus', loadNotifications);
     return () => {
       active = false;
       window.clearInterval(intervalId);
+      window.removeEventListener('focus', loadNotifications);
     };
   }, [user?._id]);
 

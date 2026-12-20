@@ -9,6 +9,7 @@ import CartDrawer from './components/cart/CartDrawer.jsx';
 import AppRoutes from './routes/AppRoutes.jsx';
 import { usePWAInstall } from './hooks/usePWAInstall.js';
 import { useStore } from './context/StoreContext.jsx';
+import { useAuth } from './context/AuthContext.jsx';
 
 function ScrollToTop() {
   const { pathname } = useLocation();
@@ -23,8 +24,9 @@ function AppShell({ pwaInstall }) {
   const { pathname } = useLocation();
   const isAdminPortal = pathname.startsWith('/admin');
   const { settings } = useStore();
+  const { isAdmin, loadingAuth } = useAuth();
 
-  if (!isAdminPortal && settings?.underConstructionEnabled) {
+  if (!isAdminPortal && !isAdmin && !loadingAuth && settings?.underConstructionEnabled) {
     return (
       <main className="flex min-h-screen items-center justify-center bg-[#FFFAF1] px-6 text-center text-slate-900">
         <p className="max-w-3xl text-lg font-semibold leading-relaxed sm:text-2xl">
