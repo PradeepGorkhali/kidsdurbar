@@ -12,6 +12,13 @@ const storeSettingsSchema = new mongoose.Schema(
     freeShippingEnabled: { type: Boolean, default: false },
     freeShippingThreshold: { type: Number, default: 1499 },
     codEnabled: { type: Boolean, default: true },
+    underConstructionEnabled: { type: Boolean, default: false },
+    underConstructionMessage: {
+      type: String,
+      trim: true,
+      maxlength: 200,
+      default: "We're making a few improvements. Please check back soon.",
+    },
     paymentGateways: {
       esewa: {
         enabled: { type: Boolean, default: false },

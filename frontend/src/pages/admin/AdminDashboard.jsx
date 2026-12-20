@@ -93,6 +93,8 @@ export default function AdminDashboard() {
     freeShippingEnabled: settings?.freeShippingEnabled ?? false,
     freeShippingThreshold: settings?.freeShippingThreshold ?? 1499,
     announcementText: settings?.announcementText || '',
+    underConstructionEnabled: settings?.underConstructionEnabled ?? false,
+    underConstructionMessage: settings?.underConstructionMessage || "We're making a few improvements. Please check back soon.",
   });
 
   const runBusyAction = async (key, action) => {
@@ -198,6 +200,8 @@ export default function AdminDashboard() {
         freeShippingEnabled: settings.freeShippingEnabled ?? false,
         freeShippingThreshold: settings.freeShippingThreshold ?? 1499,
         announcementText: settings.announcementText || '',
+        underConstructionEnabled: settings.underConstructionEnabled ?? false,
+        underConstructionMessage: settings.underConstructionMessage || "We're making a few improvements. Please check back soon.",
       });
     }
   }, [settings]);
@@ -1559,6 +1563,29 @@ export default function AdminDashboard() {
             <div className="space-y-1">
               <label className="text-xs font-medium text-slate-700">Announcement Banner</label>
               <input type="text" value={settingsDraft.announcementText} onChange={(e) => setSettingsDraft({ ...settingsDraft, announcementText: e.target.value })} className="w-full rounded-lg border border-slate-200 px-3 py-2" />
+            </div>
+            <div className="space-y-3 rounded-lg border border-amber-200 bg-amber-50 p-4">
+              <label className="flex items-center gap-2 text-sm font-medium text-slate-800">
+                <input
+                  type="checkbox"
+                  checked={settingsDraft.underConstructionEnabled}
+                  onChange={(e) => setSettingsDraft({ ...settingsDraft, underConstructionEnabled: e.target.checked })}
+                  className="accent-emerald-900"
+                />
+                <span>Enable Under Construction mode</span>
+              </label>
+              <div className="space-y-1">
+                <label className="text-xs font-medium text-slate-700" htmlFor="under-construction-message">Storefront message</label>
+                <input
+                  id="under-construction-message"
+                  type="text"
+                  maxLength={200}
+                  value={settingsDraft.underConstructionMessage}
+                  onChange={(e) => setSettingsDraft({ ...settingsDraft, underConstructionMessage: e.target.value })}
+                  className="w-full rounded-lg border border-slate-200 px-3 py-2"
+                />
+              </div>
+              <p className="text-xs text-slate-600">Visitors will see this message instead of the storefront while the mode is enabled. The admin portal remains accessible.</p>
             </div>
             <button type="submit" className="rounded-lg bg-emerald-900 px-5 py-2.5 text-xs font-semibold text-white">Save Store Settings</button>
           </form>

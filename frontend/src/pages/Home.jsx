@@ -40,7 +40,7 @@ export default function Home() {
       {loading ? (
         <section className="bg-white">
           <div className="mx-auto max-w-[1380px] px-3 py-3 sm:px-5">
-            <div role="status" aria-label="Loading homepage banner" className="h-[260px] animate-pulse rounded-lg bg-slate-100 md:h-[390px]" />
+            <div role="status" aria-label="Loading homepage banner" className="h-48 animate-pulse rounded-lg bg-slate-100 sm:h-64 lg:h-[390px]" />
           </div>
         </section>
       ) : banner ? (
@@ -52,18 +52,18 @@ export default function Home() {
               animate={{ opacity: 1 }}
               className="relative overflow-hidden rounded-lg bg-[#dff4f7]"
             >
-              <div className="grid min-h-[260px] md:min-h-[390px] md:grid-cols-[44%_56%]">
-                <div className="z-10 flex flex-col justify-center px-7 py-8 md:px-14">
-                  <p className="mb-2 flex items-center gap-2 text-xs font-extrabold uppercase tracking-[0.18em] text-[#ec789e]">
+              <div className="grid grid-cols-1 lg:min-h-[390px] lg:grid-cols-[44%_56%]">
+                <div className="order-2 z-10 flex flex-col items-start justify-center bg-[#dff4f7] px-5 py-7 sm:px-8 sm:py-9 lg:order-1 lg:px-10 lg:py-12 xl:px-14">
+                  <p className="mb-2 flex items-center gap-2 text-[10px] font-extrabold uppercase tracking-[0.14em] text-[#ec789e] sm:text-xs sm:tracking-[0.18em]">
                     <Sparkles className="h-4 w-4" /> Kids Durbar Edit
                   </p>
-                  <h1 className="max-w-md font-display text-3xl font-extrabold leading-tight text-[#22305c] md:text-[38px] md:leading-[1.12]">
+                  <h1 className="max-w-md break-words font-display text-2xl font-extrabold leading-tight text-[#22305c] sm:text-3xl lg:text-[38px] lg:leading-[1.12]">
                     {banner.title}
                   </h1>
-                  <p className="mt-3 max-w-md text-sm leading-6 text-slate-600 md:text-base">{banner.subtitle}</p>
+                  <p className="mt-3 max-w-md text-sm leading-6 text-slate-600 sm:text-base">{banner.subtitle}</p>
                   <Link
                     to={banner.ctaLink || '/shop'}
-                    className="mt-6 w-fit rounded-md bg-[#ed7199] px-7 py-3 text-sm font-extrabold text-white shadow-[0_8px_20px_rgba(237,113,153,.22)] hover:bg-[#dd6088]"
+                    className="mt-5 inline-flex min-h-11 max-w-full items-center justify-center rounded-md bg-[#ed7199] px-6 py-3 text-center text-sm font-extrabold text-white shadow-[0_8px_20px_rgba(237,113,153,.22)] hover:bg-[#dd6088] sm:mt-6 sm:px-7"
                   >
                     {banner.ctaLabel || 'Shop Now'}
                   </Link>
@@ -72,16 +72,16 @@ export default function Home() {
                   <img
                     src={banner.image.url}
                     alt={banner.title}
-                    className="absolute right-0 h-full w-[56%] object-cover object-center md:relative md:w-full"
+                    className="order-1 h-48 w-full object-cover object-center sm:h-64 lg:order-2 lg:h-full lg:min-h-[390px]"
                   />
                 )}
               </div>
               {banners.length > 1 && (
                 <>
-                  <button onClick={() => setHeroIdx((i) => (i - 1 + banners.length) % banners.length)} aria-label="Previous banner" className="absolute left-3 top-1/2 flex h-9 w-9 -translate-y-1/2 items-center justify-center rounded-full bg-white/90 text-slate-700 shadow">
+                  <button onClick={() => setHeroIdx((i) => (i - 1 + banners.length) % banners.length)} aria-label="Previous banner" className="absolute left-2 top-24 z-20 flex h-10 w-10 -translate-y-1/2 items-center justify-center rounded-full bg-white/95 text-slate-700 shadow sm:left-3 sm:top-28 lg:top-1/2">
                     <ChevronLeft className="h-5 w-5" />
                   </button>
-                  <button onClick={() => setHeroIdx((i) => (i + 1) % banners.length)} aria-label="Next banner" className="absolute right-3 top-1/2 flex h-9 w-9 -translate-y-1/2 items-center justify-center rounded-full bg-white/90 text-slate-700 shadow">
+                  <button onClick={() => setHeroIdx((i) => (i + 1) % banners.length)} aria-label="Next banner" className="absolute right-2 top-24 z-20 flex h-10 w-10 -translate-y-1/2 items-center justify-center rounded-full bg-white/95 text-slate-700 shadow sm:right-3 sm:top-28 lg:top-1/2">
                     <ChevronRight className="h-5 w-5" />
                   </button>
                 </>
